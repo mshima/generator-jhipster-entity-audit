@@ -14,9 +14,26 @@ export default class extends BaseApplicationGenerator {
 
   get [BaseApplicationGenerator.WRITING]() {
     return this.asWritingTaskGroup({
-      async writingTemplateTask({ application: { languages = [], nativeLanguage, clientSrcDir } }) {
+      async writingTemplateTask({ application }) {
+        const { languages = [], nativeLanguage, clientSrcDir } = application;
         if (!clientSrcDir) {
           throw new Error('clientSrcDir is missing');
+        }
+        if (application.addTranslation) {
+          // JHipster 10: translations are registered through the application instead of read back from the written files.
+          for (const { languageTag } of application.translationLanguages) {
+            const sourceFile = `${TEMPLATES_WEBAPP_SOURCES_DIR}i18n/${languageTag}/entity-audit.json`;
+            application.addTranslation({
+              languageTag,
+              destinationFile: `${clientSrcDir}i18n/${languageTag}/entity-audit.json`,
+              translation: this.fs.readJSON(
+                this.templatePath(
+                  existsSync(this.templatePath(sourceFile)) ? sourceFile : `${TEMPLATES_WEBAPP_SOURCES_DIR}i18n/en/entity-audit.json`,
+                ),
+              ),
+            });
+          }
+          return;
         }
         if (!languages.includes(nativeLanguage)) {
           languages.unshift(nativeLanguage);
